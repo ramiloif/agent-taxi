@@ -107,9 +107,9 @@ class TaxiTest(unittest.TestCase):
 
     def test_refuses_bad_ids_and_settings(self):
         self.edit("threads.json", lambda d: d["threads"][0].update(id="settings", priority=True))
-        self.edit("config.json", lambda c: c.update(owner="pip", url="http://x"))
+        self.edit("config.json", lambda c: c.update(owner="pip", url="http://x", wake="yes"))
         _, out = run("check", self.folder)
-        for expected in ("reserved word", "priority must be 1 to 4", "registered human", "https link"):
+        for expected in ("reserved word", "priority must be 1 to 4", "registered human", "https link", "wake must be"):
             self.assertIn(expected, out)
 
     def test_broken_files_are_reported_not_raised(self):

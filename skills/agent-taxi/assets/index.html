@@ -44,6 +44,8 @@ header h2{font-size:17px;line-height:1.3;margin:0}
 .bub img{display:block;width:min(260px,100%);border-radius:12px;margin:6px 0}
 .meta{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:flex-end;color:var(--mut);font-size:13px}
 .meta a,.det a{color:var(--link)}
+.wake{border:0;background:none;padding:10px 0;margin:-10px 0;color:var(--link);text-decoration:underline;cursor:pointer}
+.wake:disabled{opacity:.5;cursor:default}
 .aside{font:italic 500 15px/1.35 Rubik,system-ui,sans-serif;color:var(--link);max-width:220px;transform:rotate(-2deg)}
 .more{display:inline-flex;align-items:center;gap:8px;margin:6px 0 4px;padding:8px 16px;min-height:44px;border-radius:99px;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 18%,transparent),transparent);font-size:14px;font-weight:500;cursor:pointer;transition:background .2s,box-shadow .2s}
 .more:hover{box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 25%,transparent)}
@@ -85,10 +87,12 @@ const {config, people, threads, builtAt} = window.TAXI;
 const STRINGS = {
   en: {pick: 'Pick a chat', back: 'Back to chats', write: 'Write a message…', send: 'Send', details: 'Details',
     updated: 'Updated', typing: 'is typing…', pending: 'Waiting for an answer', queued: 'Noted as a task', instant: '⚡ Instant answer',
+    wake: '🔔 Call an agent', woken: 'Agent called', notWoken: 'Saved, but no agent was called. An agent will see it on its next check.',
     urgent: 'Urgent? Send in Telegram ↗', notSaved: 'Not saved. Your text is still here, try again.',
     later: 'No instant answer this time. An agent will reply here on its next check.', readOnly: 'Read only. Replies work for the owner, on claude.ai.'},
   he: {pick: 'בחירת שיחה', back: 'חזרה לשיחות', write: 'הודעה חדשה…', send: 'שליחה', details: 'לפרטים',
     updated: 'עודכן', typing: 'מקליד…', pending: 'ממתין לתשובה', queued: 'נרשם כמשימה', instant: '⚡ תשובה מיידית',
+    wake: '🔔 קריאה לסוכן', woken: 'סוכן נקרא', notWoken: 'נשמר, אבל אף סוכן לא נקרא. סוכן יראה את זה בבדיקה הבאה.',
     urgent: 'דחוף? שליחה בטלגרם ↗', notSaved: 'לא נשמר. הטקסט עדיין כאן, אפשר לנסות שוב.',
     later: 'אין תשובה מיידית הפעם. סוכן יענה כאן בבדיקה הבאה.', readOnly: 'לקריאה בלבד. תשובות עובדות לבעלים, ב-claude.ai.'},
 };
@@ -110,7 +114,7 @@ const when = ms => {
   return d.toLocaleString(config.lang, sameDay ? {hour: '2-digit', minute: '2-digit'} : {day: 'numeric', month: 'short'});
 };
 
-let replies = [], db = null, sample = null, current = null;
+let replies = [], db = null, sample = null, comments = null, canWake = false, current = null;
 
 const written = new Map(threads.map(t => [t.id, t.messages.map((m, i) => ({...m, key: 'm' + i, at: Date.parse(m.at)}))]));
 const messagesOf = t => written.get(t.id).concat(replies.filter(r => r.thread === t.id)).sort((a, b) => a.at - b.at);
@@ -163,6 +167,16 @@ function drawMessage(t, m, index) {
   const meta = el('div', {className: 'meta'});
   if (mine && waiting) {
     meta.append(el('span', {textContent: S[m.status]}));
+    if (m.woken) meta.append(el('span', {textContent: S.woken}));
+    else if (canWake) {
+      const button = el('button', {type: 'button', className: 'wake', textContent: S.wake});
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        await markWoken(m.key, callAgent(t, m.key, m.text));
+        button.disabled = false;
+      });
+      meta.append(button);
+    }
     if (config.urgent === 'telegram' && config.url) {
       const query = new URLSearchParams({url: config.url + '#' + t.id, text: `🚕 ${t.title}: ${m.text}`});
       meta.append(el('a', {href: 'https://t.me/share/url?' + query, target: '_blank', rel: 'noopener', textContent: S.urgent}));
@@ -185,7 +199,7 @@ function drawFeed(jump) {
   if (jump) drawn.clear();
   const messages = messagesOf(current);
   const lines = messages.map((m, i) => {
-    const signature = JSON.stringify(m), old = drawn.get(m.key);
+    const signature = JSON.stringify([m, canWake]), old = drawn.get(m.key);
     if (old?.signature === signature) return old.node;
     const node = drawMessage(current, m, i);
     drawn.set(m.key, {signature, node});
@@ -213,6 +227,7 @@ function open(t) {
   drawFeed(true);
   drawList();
   showComposer();
+  checkWake();
   if (location.hash !== '#' + t.id) history.replaceState(null, '', '#' + t.id);
 }
 const openHash = () => { const t = threads.find(t => '#' + t.id === location.hash); if (t && t !== current) open(t); return t };
@@ -251,14 +266,43 @@ $('comp').addEventListener('submit', async e => {
   if (!text || !db || $('send').disabled) return;
   $('send').disabled = true;
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const saved = db.doc('replies/' + id).set({thread: t.id, from: config.owner, text, at: Date.now(), status: 'pending'});
+  // The call must start inside the owner's own tap, so it can't wait for the save.
+  const called = canWake ? callAgent(t, id, text) : null;
   try {
-    await db.doc('replies/' + id).set({thread: t.id, from: config.owner, text, at: Date.now(), status: 'pending'});
+    await saved;
     store.set('draft:' + t.id, '');
     if (current === t) { $('txt').value = ''; say('') }
     answerNow(t, id, text);
+    if (called) markWoken(id, called);
   } catch { say(S.notSaved) }
   $('send').disabled = false;
 });
+
+async function checkWake() {
+  let ready = false;
+  try { ready = await comments?.canSendToClaude() === 'available' } catch {}
+  if (ready !== canWake) { canWake = ready; drawFeed() }
+}
+
+// Posts a comment on the artifact and sends it to the Claude session that published it. Resolves to true if it was sent.
+async function callAgent(t, id, text) {
+  const body = `🚕 ${t.title}: ${text}\n[Agent Taxi: chat ${t.id}, reply ${id}]`;
+  const threadId = store.get('wake-thread');
+  try {
+    const target = threadId ? {threadId} : {anchor: await comments.anchorFor($('comp'))};
+    store.set('wake-thread', (await comments.sendToClaude({...target, text: body})).threadId);
+    return true;
+  } catch (error) {
+    if (['not_found', 'reply_limit', 'invalid'].includes(error?.code)) store.set('wake-thread', '');
+    checkWake();
+    return false;
+  }
+}
+async function markWoken(id, called) {
+  if (!await called) return say(S.notWoken);
+  try { await db.doc('replies/' + id).update({woken: true}) } catch {}
+}
 
 async function answerNow(t, id, question) {
   if (!sample) return;
@@ -300,5 +344,10 @@ if (!openHash() && matchMedia('(min-width:761px)').matches) open(threads.find(t 
   }, () => { mayReply = false; showComposer() });
 })();
 (async () => { try { sample = await window.claude?.use?.('sample') || null } catch {} })();
+if (config.wake) (async () => {
+  try { comments = await window.claude?.use?.('comments') || null } catch {}
+  checkWake();
+  addEventListener('focus', checkWake);
+})();
 }
 </script></body></html>

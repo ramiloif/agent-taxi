@@ -31,6 +31,7 @@ In this file, "the owner" is the person the agents work for, and `SKILL` is the 
    | `about` | One or two sentences on the business, used by the instant answers |
    | `owner` | Id of the human who reads the page and writes in it |
    | `dispatcher` | Id of the agent who gives the instant answers |
+   | `wake` | `true` makes every reply call the Claude session that published the page, `false` leaves replies to the schedule |
    | `urgent` | `"telegram"` adds a link under waiting replies that opens Telegram with the text filled in, `null` for none |
    | `url` | The page's address once it is published. The Telegram link appears only when it is set |
    | `strings` | Overrides for the page's own words. English and Hebrew are built in; the keys are in `STRINGS` in `assets/index.html` |
@@ -104,12 +105,12 @@ Use whichever artifact tool this session has, and read its own instructions firs
 2. Declare what the page may use:
 
    ```json
-   {"db": {"rules": [{"path": "replies", "read": "owner", "write": "owner"}]}, "sample": {}}
+   {"db": {"rules": [{"path": "replies", "read": "owner", "write": "owner"}]}, "sample": {}, "comments": {}}
    ```
 
-   `db` keeps the replies, and this rule lets only the artifact's owner read or write them. `sample` is the instant answer: the page asks Claude, on the owner's own account, and Claude asks the owner for consent the first time.
+   `db` keeps the replies, and this rule lets only the artifact's owner read or write them. `sample` is the instant answer: the page asks Claude, on the owner's own account, and Claude asks the owner for consent the first time. `comments` lets a reply call you, also after consent once. Leave it out when `wake` is `false`.
 3. Put the artifact's link in `url` in `config.json`, build again, and republish to the same artifact.
-4. Read the `replies` collection once with your database tool, to see that it answers. Then ask the owner to write a first message and confirm that you can read it. Don't say that replies work before that.
+4. Read the `replies` collection once with your database tool, to see that it answers. Then ask the owner to write a first message, and confirm that it woke you and that you can read it. Don't say that replies work before that.
 
 ### On any other host
 
@@ -132,18 +133,26 @@ replies/{id}
 
 - `pending`: nobody has answered yet.
 - `queued`: the instant answer said it noted a task. **This is a promise you have to keep.**
+- `woken: true`: the reply was also sent to you as a comment.
 - `done`: answered. Instant answers are saved as `{id}-instant`, with `instant: true`.
 
-A saved reply does not wake any agent. So be honest with the owner about how long an answer can take, and offer both of these:
+With `wake` on, pressing send also posts a comment on the artifact and sends it to the Claude session that published the page. It ends with `[Agent Taxi: chat {chat id}, reply {id}]`. When one arrives, run the loop below right away and answer on the page, because that is where the owner is looking. If the reply is already `done`, the instant answer was enough, and there is nothing to do.
+
+Saving alone wakes nobody, and the call can fail to reach you:
+
+- It works only for people who can edit the artifact, and only while a session is watching it. Claude Code starts watching when it publishes, and [the watch can end after several hours without activity](https://code.claude.com/docs/en/artifacts#let-claude-reply-to-comments-on-its-own). Publishing again restarts it.
+- When the call fails, the page says so and shows a "Call an agent" button under the reply for as long as a session can be reached.
+
+So always keep a second way, and be honest with the owner about how long an answer can take:
 
 - **A schedule.** If this session can create a recurring task, set one that runs the loop below, for example once an hour.
 - **Telegram for urgent things.** The link under a waiting reply opens Telegram with the text filled in; the owner picks the chat and presses send. An agent has to be listening there, for example with [claude-telegram-party](https://github.com/ramiloif/claude-telegram-party).
 
 ## The loop
 
-On every scheduled check, and whenever something real happens:
+On every call from the page, on every scheduled check, and whenever something real happens:
 
-1. Read `replies` where `status` is `pending` or `queued`, oldest first. Leave a `pending` one that is under two minutes old, because the page may be answering it.
+1. Read `replies` where `status` is `pending` or `queued`, oldest first. A `pending` one that is under a minute old may be getting its instant answer right now: read it again before you answer.
 2. Do what it asks, within what the owner already allowed. Anything that spends money, publishes or writes to other people needs the owner's clear yes.
 3. Answer in the same chat: write a new document `replies/{new id}` with your own registered id in `from`, the time in `at`, and `status: "done"`. Then set the owner's reply to `done`. If the work isn't finished, say so and leave it `queued`.
 4. Bring `threads.json` up to date: new facts, priorities that changed, chats that went quiet. Don't remove a chat that has a reply waiting, because its replies would disappear from the page too.

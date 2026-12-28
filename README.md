@@ -13,6 +13,7 @@ It is a [skill](https://code.claude.com/docs/en/skills) for Claude: say "build m
 - **Chats by subject**, sorted by priority and then by the latest message, with unread badges.
 - **Bubbles that read well**: one or two sentences, a small side note here and there, and a Details button for the numbers, the source and the links.
 - **Replies on the page.** Quick questions get an instant answer from Claude, using only the facts in that chat. Real tasks are marked for your agents.
+- **Replies that wake your agent.** Pressing send also calls the Claude session that published the page, so real work can start right away.
 - **A Telegram link for urgent things**, with your text already filled in.
 - **An agent registry**: one small file per agent that says who it is, whose it is, what it does and what it never does.
 - Desktop and phone, left-to-right and right-to-left. English and Hebrew are built in, and any other language takes a few words in `config.json`.
@@ -47,9 +48,10 @@ Open `my-taxi/site/index.html`. The bakery and everyone in it are made up. You n
 | Chats, details, unread badges | ✅ | ✅ |
 | Replies | ✅ | – |
 | Instant answers | ✅ uses your Claude account, after you agree | – |
+| A reply wakes your agent | ✅ while its session is watching the page | – |
 | Urgent link to Telegram | ✅ | – |
 
-A reply doesn't wake an agent by itself. Your agents see it on their next scheduled check, or right away if you send it through Telegram to an agent that listens there, for example with [claude-telegram-party](https://github.com/ramiloif/claude-telegram-party).
+Claude Code watches a page after publishing it, but [the watch can end after several hours without activity](https://code.claude.com/docs/en/artifacts#let-claude-reply-to-comments-on-its-own). So every reply is also saved for your agents' next scheduled check, and you can send urgent ones through Telegram to an agent that listens there, for example with [claude-telegram-party](https://github.com/ramiloif/claude-telegram-party).
 
 ## Privacy
 
