@@ -96,6 +96,7 @@ def check_config(config, agents, problems):
         person = agents.get(str(config.get(key)), {})
         problems.need(person.get("kind") == kind, f"config.json: {key} must be the id of a registered {kind}")
     problems.need(config.get("urgent") in (None, "telegram"), 'config.json: urgent must be "telegram" or null')
+    problems.need(type(config.get("wake")) is bool, "config.json: wake must be true or false")
     url = config.get("url")
     problems.need(url is None or (is_text(url) and re.fullmatch(r"https://[^\s#]+", url)),
                   "config.json: url must be null or an https link without a #")
@@ -167,7 +168,7 @@ def load(folder):
     # Everyone who can open the page can read all of data.js, so it gets only what the page shows or uses.
     data = {
         "builtAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "config": {key: config.get(key) for key in ("title", "about", "lang", "dir", "owner", "dispatcher", "urgent", "url", "strings")},
+        "config": {key: config.get(key) for key in ("title", "about", "lang", "dir", "owner", "dispatcher", "wake", "urgent", "url", "strings")},
         "people": {id_: {key: agent[key] for key in ("name", "emoji", "color", "role")} for id_, agent in agents.items()},
         "threads": threads,
     }

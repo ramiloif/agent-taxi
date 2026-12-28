@@ -5,6 +5,7 @@
   "dir": "ltr",
   "owner": "nora",
   "dispatcher": "pip",
+  "wake": true,
   "urgent": "telegram",
   "url": null,
   "strings": {}
