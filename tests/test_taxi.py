@@ -98,6 +98,28 @@ class TaxiTest(unittest.TestCase):
                 self.edit_message(**fields)
                 self.assert_refused(expected)
 
+    def test_refuses_bad_approvals(self):
+        cases = [
+            ({"id": "Flower Shop"}, "id must be lowercase"),
+            ({"id": "book-corner"}, "id is used twice"),
+            ({"to": ""}, "to must say"),
+            ({"text": None}, "text must be the full text"),
+            ({"url": "javascript:alert(1)"}, "https link"),
+            ({"image": "images/missing.png"}, "existing picture"),
+        ]
+        original = (self.folder / "threads.json").read_bytes()
+        for fields, expected in cases:
+            with self.subTest(expected=expected):
+                (self.folder / "threads.json").write_bytes(original)
+                self.edit("threads.json", lambda d: d["threads"][1]["approvals"][0].update(fields))
+                self.assert_refused(expected)
+
+    def test_a_picture_used_only_in_an_approval_is_copied(self):
+        (self.folder / "images/note.png").write_bytes(b"x")
+        self.edit("threads.json", lambda d: d["threads"][1]["approvals"][1].update(image="images/note.png", imageAlt="A note"))
+        self.built()
+        self.assertTrue((self.folder / "site/images/note.png").exists())
+
     def test_refuses_bad_registry(self):
         self.edit("agents/pip.json", lambda a: a.update(owner="otto", emoji="🦉"))
         code, out = run("check", self.folder)
@@ -107,9 +129,9 @@ class TaxiTest(unittest.TestCase):
 
     def test_refuses_bad_ids_and_settings(self):
         self.edit("threads.json", lambda d: d["threads"][0].update(id="settings", priority=True))
-        self.edit("config.json", lambda c: c.update(owner="pip", url="http://x", wake="yes"))
+        self.edit("config.json", lambda c: c.update(owner="pip", dir="up"))
         _, out = run("check", self.folder)
-        for expected in ("reserved word", "priority must be 1 to 4", "registered human", "https link", "wake must be"):
+        for expected in ("reserved word", "priority must be 1 to 4", "registered human", "dir must be"):
             self.assertIn(expected, out)
 
     def test_broken_files_are_reported_not_raised(self):
