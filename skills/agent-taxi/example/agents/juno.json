@@ -1,0 +1,14 @@
+{
+  "id": "juno",
+  "name": "Juno",
+  "emoji": "🦜",
+  "kind": "agent",
+  "color": "#3ddc97",
+  "role": "the marketing agent, who runs posts and ads",
+  "owner": "nora",
+  "engine": "Claude Code",
+  "channels": [
+    "telegram"
+  ],
+  "limits": "Never publishes without Nora's yes"
+}

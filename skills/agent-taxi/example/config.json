@@ -1,0 +1,11 @@
+{
+  "title": "Agent Taxi",
+  "about": "Moonrise Bakery is a small neighborhood bakery with a weekend order page.",
+  "lang": "en",
+  "dir": "ltr",
+  "owner": "nora",
+  "dispatcher": "pip",
+  "urgent": "telegram",
+  "url": null,
+  "strings": {}
+}

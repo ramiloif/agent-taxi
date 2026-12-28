@@ -1,0 +1,37 @@
+{
+  "threads": [
+    {
+      "id": "oven", "title": "The big oven", "emoji": "🔥", "priority": 1, "who": ["nora", "otto"],
+      "messages": [
+        {"at": "2026-01-17T06:40:00+00:00", "from": "otto", "text": "The big oven runs 20 degrees cold. Saturday's sourdough is at risk.",
+         "details": [{"label": "Set to", "value": "240 °C"}, {"label": "Measured", "value": "220 °C, three times this morning"}, {"label": "Source", "value": "Oven log"}]},
+        {"at": "2026-01-17T06:52:00+00:00", "from": "nora", "text": "Can someone come today?"},
+        {"at": "2026-01-17T07:10:00+00:00", "from": "otto", "text": "Yes, at 14:00, for $90. I need your yes before 10:00.", "aside": "Cheaper than forty sad loaves.",
+         "details": [{"label": "Visit", "value": "$90, parts not included"}, {"label": "Backup", "value": "Small oven, 12 loaves an hour"}]}
+      ]
+    },
+    {
+      "id": "sunday-special", "title": "Sunday special", "emoji": "🥐", "priority": 2, "who": ["nora", "juno", "pip"],
+      "messages": [
+        {"at": "2026-01-16T15:05:00+00:00", "from": "nora", "text": "I want people to order before they leave the house."},
+        {"at": "2026-01-16T16:30:00+00:00", "from": "juno", "text": "Here is the poster. One croissant, one moon, one button.", "image": "images/sunday-special.svg", "imageAlt": "Poster of a golden croissant under a pale moon", "aside": "The moon works for free."},
+        {"at": "2026-01-17T07:30:00+00:00", "from": "juno", "text": "The ad's first day: 64 clicks and 9 orders, for $8.",
+         "details": [{"label": "Cost per click", "value": "$0.13"}, {"label": "Cost per order", "value": "$0.89"}, {"label": "Source", "value": "Ads dashboard", "url": "https://example.com/ads"}]}
+      ]
+    },
+    {
+      "id": "flour", "title": "Flour price", "emoji": "🌾", "priority": 3, "who": ["nora", "otto"],
+      "messages": [
+        {"at": "2026-01-16T09:15:00+00:00", "from": "otto", "text": "The mill raises prices by 6% next month. We have flour for 18 days.",
+         "details": [{"label": "Now", "value": "$1.00 a kilo"}, {"label": "Next month", "value": "$1.06 a kilo"}]},
+        {"at": "2026-01-16T09:20:00+00:00", "from": "otto", "text": "Two other mills are sending samples. I'll bring you one answer, not three.", "aside": "Bread is thicker than water."}
+      ]
+    },
+    {
+      "id": "order-page", "title": "Order page", "emoji": "🛒", "priority": 4, "who": ["nora", "pip"],
+      "messages": [
+        {"at": "2026-01-15T18:00:00+00:00", "from": "pip", "text": "Pickup times are live. Customers choose a slot, and the kitchen sees the list at 05:00."}
+      ]
+    }
+  ]
+}
