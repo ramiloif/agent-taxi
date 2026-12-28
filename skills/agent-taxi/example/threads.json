@@ -16,7 +16,15 @@
         {"at": "2026-01-16T15:05:00+00:00", "from": "nora", "text": "I want people to order before they leave the house."},
         {"at": "2026-01-16T16:30:00+00:00", "from": "juno", "text": "Here is the poster. One croissant, one moon, one button.", "image": "images/sunday-special.svg", "imageAlt": "Poster of a golden croissant under a pale moon", "aside": "The moon works for free."},
         {"at": "2026-01-17T07:30:00+00:00", "from": "juno", "text": "The ad's first day: 64 clicks and 9 orders, for $8.",
-         "details": [{"label": "Cost per click", "value": "$0.13"}, {"label": "Cost per order", "value": "$0.89"}, {"label": "Source", "value": "Ads dashboard", "url": "https://example.com/ads"}]}
+         "details": [{"label": "Cost per click", "value": "$0.13"}, {"label": "Cost per order", "value": "$0.89"}, {"label": "Source", "value": "Ads dashboard", "url": "https://example.com/ads"}]},
+        {"at": "2026-01-17T07:45:00+00:00", "from": "juno", "text": "Two neighbors could put the poster in their windows. The notes are below, and nothing goes out without your yes."}
+      ],
+      "approvals": [
+        {"id": "flower-shop", "to": "The flower shop next door", "channel": "Email", "note": "They open at 09:00", "url": "https://example.com/flowers",
+         "text": "Good morning! Moonrise Bakery here, your neighbors with the flour on their shoes.\n\nWould you hang our Sunday croissant poster in your window? We'd love to hang one of yours in ours.",
+         "image": "images/sunday-special.svg", "imageAlt": "Poster of a golden croissant under a pale moon"},
+        {"id": "book-corner", "to": "The book corner", "channel": "Email",
+         "text": "Hello from Moonrise Bakery! Books and croissants belong together, crumbs aside.\n\nWould you hang our Sunday poster by the door? A box of croissants for your team comes with our thanks."}
       ]
     },
     {

@@ -18,6 +18,7 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parent.parent
 MAX_TEXT = 280
 MAX_ASIDE = 80
+MAX_APPROVAL = 5000
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 RESERVED_IDS = {"settings", "sidebar", "customize", "upgrade", "downloads"}
@@ -89,18 +90,43 @@ def load_agents(folder, problems):
 
 
 def check_config(config, agents, problems):
-    for key in ("title", "about", "lang"):
+    for key in ("title", "lang"):
         problems.need(is_text(config.get(key)), f"config.json: {key} is missing")
     problems.need(config.get("dir") in ("ltr", "rtl"), "config.json: dir must be ltr or rtl")
-    for key, kind in (("owner", "human"), ("dispatcher", "agent")):
-        person = agents.get(str(config.get(key)), {})
-        problems.need(person.get("kind") == kind, f"config.json: {key} must be the id of a registered {kind}")
-    problems.need(config.get("urgent") in (None, "telegram"), 'config.json: urgent must be "telegram" or null')
-    problems.need(type(config.get("wake")) is bool, "config.json: wake must be true or false")
-    url = config.get("url")
-    problems.need(url is None or (is_text(url) and re.fullmatch(r"https://[^\s#]+", url)),
-                  "config.json: url must be null or an https link without a #")
+    owner = agents.get(str(config.get("owner")), {})
+    problems.need(owner.get("kind") == "human", "config.json: owner must be the id of a registered human")
     problems.need(isinstance(config.get("strings", {}), dict), "config.json: strings must be an object")
+
+
+def check_image(holder, where, folder, problems):
+    image = holder.get("image")
+    if image is not None:
+        root = (folder / "images").resolve()
+        path = (folder / str(image)).resolve()
+        ok = root in path.parents and path.is_file() and path.suffix.lower() in IMAGE_TYPES
+        problems.need(ok, f"{where}: image must be an existing picture in images/")
+        problems.need(is_text(holder.get("imageAlt")), f"{where}: imageAlt must describe the picture")
+
+
+def check_approvals(approvals, where, folder, problems):
+    if not problems.need(isinstance(approvals, list), f"{where}: approvals must be a list"):
+        return
+    seen = set()
+    for number, item in enumerate(approvals, 1):
+        here = f"{where}, approval {number}"
+        if not problems.need(isinstance(item, dict), f"{here}: must be an object"):
+            continue
+        id_ = str(item.get("id"))
+        problems.need(ID.fullmatch(id_), f"{here}: id must be lowercase words joined by hyphens")
+        problems.need(id_ not in seen, f"{here}: id is used twice in this chat")
+        seen.add(id_)
+        problems.need(is_text(item.get("to")), f"{here}: to must say who or what this goes to")
+        problems.need(is_text(item.get("text")) and len(item["text"]) <= MAX_APPROVAL, f"{here}: text must be the full text to approve, up to {MAX_APPROVAL} characters")
+        for key in ("channel", "note"):
+            problems.need(item.get(key) is None or is_text(item[key]), f"{here}: {key} must be text")
+        url = item.get("url")
+        problems.need(url is None or re.fullmatch(r"https://[\w.-]+(/\S*)?", str(url)), f"{here}: url must be an https link")
+        check_image(item, here, folder, problems)
 
 
 def check_message(message, where, folder, agents, problems):
@@ -112,13 +138,7 @@ def check_message(message, where, folder, agents, problems):
         problems.need(len(message["text"]) <= MAX_TEXT, f"{where}: text is over {MAX_TEXT} characters, move facts to details")
     aside = message.get("aside")
     problems.need(aside is None or (is_text(aside) and len(aside) <= MAX_ASIDE), f"{where}: aside must be text of up to {MAX_ASIDE} characters")
-    image = message.get("image")
-    if image is not None:
-        root = (folder / "images").resolve()
-        path = (folder / str(image)).resolve()
-        ok = root in path.parents and path.is_file() and path.suffix.lower() in IMAGE_TYPES
-        problems.need(ok, f"{where}: image must be an existing picture in images/")
-        problems.need(is_text(message.get("imageAlt")), f"{where}: imageAlt must describe the picture")
+    check_image(message, where, folder, problems)
     details = message.get("details", [])
     if not problems.need(isinstance(details, list), f"{where}: details must be a list"):
         return
@@ -151,6 +171,7 @@ def check_threads(threads, folder, agents, problems):
         if problems.need(isinstance(messages, list) and messages, f"{where}: needs at least one message"):
             for index, message in enumerate(messages, 1):
                 check_message(message, f"{where}, message {index}", folder, agents, problems)
+        check_approvals(thread.get("approvals", []), where, folder, problems)
 
 
 def load(folder):
@@ -168,7 +189,7 @@ def load(folder):
     # Everyone who can open the page can read all of data.js, so it gets only what the page shows or uses.
     data = {
         "builtAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "config": {key: config.get(key) for key in ("title", "about", "lang", "dir", "owner", "dispatcher", "wake", "urgent", "url", "strings")},
+        "config": {key: config.get(key) for key in ("title", "lang", "dir", "owner", "strings")},
         "people": {id_: {key: agent[key] for key in ("name", "emoji", "color", "role")} for id_, agent in agents.items()},
         "threads": threads,
     }
@@ -189,7 +210,7 @@ def build(folder, data):
     shutil.copyfile(SKILL / "assets" / "index.html", site / "index.html")
     text = json.dumps(data, ensure_ascii=False, indent=1).replace("<", "\\u003c")
     marker.write_text(f"window.TAXI = {text};\n", encoding="utf-8")
-    images = {m["image"] for t in data["threads"] for m in t["messages"] if m.get("image")}
+    images = {m["image"] for t in data["threads"] for m in t["messages"] + t.get("approvals", []) if m.get("image")}
     for image in images:
         target = site / image
         target.parent.mkdir(parents=True, exist_ok=True)

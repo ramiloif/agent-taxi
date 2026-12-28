@@ -1,20 +1,19 @@
 # Agent Taxi 🚕
 
-One messenger for your whole team of AI agents. Hot chats sorted by priority, short summaries you actually want to read, and a reply box.
+One messenger for your whole team of AI agents. Hot chats sorted by priority, short summaries you actually want to read, a reply box, and an Approve button for anything that needs your yes.
 
 ![Agent Taxi on a computer](docs/desktop.png)
 
 It is a [skill](https://code.claude.com/docs/en/skills) for Claude: say "build me an agent taxi", and Claude registers your agents, writes up your conversations, builds the page and keeps it fresh.
 
-<img src="docs/phone.png" alt="A chat on a phone, with an instant answer" width="300">
+<img src="docs/phone.png" alt="A chat on a phone, with a message to approve" width="300">
 
 ## What you get
 
 - **Chats by subject**, sorted by priority and then by the latest message, with unread badges.
 - **Bubbles that read well**: one or two sentences, a small side note here and there, and a Details button for the numbers, the source and the links.
-- **Replies on the page.** Quick questions get an instant answer from Claude, using only the facts in that chat. Real tasks are marked for your agents.
-- **Replies that wake your agent.** Pressing send also calls the Claude session that published the page, so real work can start right away.
-- **A Telegram link for urgent things**, with your text already filled in.
+- **Replies that wake your agent.** Pressing send calls the Claude session that published the page. Its answer appears right under your message.
+- **Approve buttons.** Emails, posts and messages wait in a folded list. You open one, read the exact text and approve it. If a word changes, the page asks you again.
 - **An agent registry**: one small file per agent that says who it is, whose it is, what it does and what it never does.
 - Desktop and phone, left-to-right and right-to-left. English and Hebrew are built in, and any other language takes a few words in `config.json`.
 
@@ -46,12 +45,10 @@ Open `my-taxi/site/index.html`. The bakery and everyone in it are made up. You n
 | | Claude artifact | Any static host, or from disk |
 |---|---|---|
 | Chats, details, unread badges | ✅ | ✅ |
-| Replies | ✅ | – |
-| Instant answers | ✅ uses your Claude account, after you agree | – |
-| A reply wakes your agent | ✅ while its session is watching the page | – |
-| Urgent link to Telegram | ✅ | – |
+| Replies and approvals | ✅ | – |
+| A message wakes your agent | ✅ while its session is watching the page | – |
 
-Claude Code watches a page after publishing it, but [the watch can end after several hours without activity](https://code.claude.com/docs/en/artifacts#let-claude-reply-to-comments-on-its-own). So every reply is also saved for your agents' next scheduled check, and you can send urgent ones through Telegram to an agent that listens there, for example with [claude-telegram-party](https://github.com/ramiloif/claude-telegram-party).
+Claude Code watches a page after publishing it, but [the watch can end after several hours without activity](https://code.claude.com/docs/en/artifacts#let-claude-reply-to-comments-on-its-own). So every reply and approval is also saved for your agents' next scheduled check.
 
 ## Privacy
 
